@@ -19,7 +19,7 @@ from typing import Any
 import pandas as pd
 
 from pipeline.config import VELOV_GBFS_URL, HubSettings, hub_settings
-from pipeline.http import fetch_json
+from pipeline.http import SourceUnavailable, fetch_json, report_unavailable
 from pipeline.ingest.gbfs import discover_feeds, parse_station_information, parse_station_status
 from pipeline.ingest.velov import outside_service_area
 from pipeline.storage import write_bytes
@@ -98,7 +98,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s : %(message)s")
-    export(HubSettings(None, None) if args.local else hub_settings())
+    try:
+        export(HubSettings(None, None) if args.local else hub_settings())
+    except SourceUnavailable as exc:
+        # Le site garde le JSON précédent ; la collecte suivante le remplacera.
+        report_unavailable(log, exc)
     return 0
 
 
