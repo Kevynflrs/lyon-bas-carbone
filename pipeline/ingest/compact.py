@@ -9,7 +9,10 @@ La compaction est idempotente : relancée sur un jour déjà compacté, elle fus
 le fichier compacté avec d'éventuels retardataires et dédoublonne.
 
 Elle mesure aussi la couverture de la journée : la part des 96 collectes attendues
-réellement présentes. Une couverture faible signale des trous dans l'historique.
+réellement présentes. Une couverture faible signale des trous dans l'historique. Sous
+CRITICAL_COVERAGE (ou sans aucune donnée), la commande échoue : c'est la seule alerte
+quotidienne quand la collecte est vraiment cassée, les pannes passagères de la source
+étant sautées sans faire échouer les collectes.
 
 Usage :
     python -m pipeline.ingest.compact                 # compacte la veille (UTC)
@@ -21,6 +24,7 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+from dataclasses import dataclass
 from datetime import date, timedelta
 
 import pandas as pd
@@ -37,6 +41,14 @@ COMPACTED_NAME = "compacted.parquet"
 EXPECTED_SNAPSHOTS_PER_DAY = 96
 # En dessous, la journée est signalée comme incomplète (trous dans l'historique).
 MIN_COVERAGE = 0.9
+# En dessous, la collecte est considérée comme cassée : la compaction échoue (un mail par jour).
+CRITICAL_COVERAGE = 0.75
+
+
+@dataclass(frozen=True)
+class Compaction:
+    target: str | None  # None : aucune donnée pour ce jour
+    coverage: float
 
 
 def merge_parts(parts: list[pd.DataFrame]) -> pd.DataFrame:
@@ -53,7 +65,8 @@ def daily_coverage(merged: pd.DataFrame) -> float:
     return min(1.0, merged["collected_at"].nunique() / EXPECTED_SNAPSHOTS_PER_DAY)
 
 
-def compact_day(day: date, prefix: str = STATUS_PREFIX) -> str | None:
+def compact_day(day: date, prefix: str = STATUS_PREFIX) -> Compaction | None:
+    """Compacte un jour. None si déjà compacté ; Compaction(None, 0.0) s'il n'y a aucune donnée."""
     from huggingface_hub import CommitOperationAdd, CommitOperationDelete, HfApi, hf_hub_download
     from huggingface_hub.errors import EntryNotFoundError
 
@@ -71,7 +84,7 @@ def compact_day(day: date, prefix: str = STATUS_PREFIX) -> str | None:
         ]
     except EntryNotFoundError:
         log.warning("Aucune donnée pour %s", day)
-        return None
+        return Compaction(None, 0.0)
 
     small_files = [f for f in files if not f.endswith(COMPACTED_NAME)]
     if not small_files:
@@ -109,7 +122,7 @@ def compact_day(day: date, prefix: str = STATUS_PREFIX) -> str | None:
         len(merged),
         coverage * 100,
     )
-    return target
+    return Compaction(target, coverage)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -123,7 +136,15 @@ def main(argv: list[str] | None = None) -> int:
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s : %(message)s")
     day = args.date or (pd.Timestamp.now(tz="UTC").date() - timedelta(days=1))
-    compact_day(day)
+    result = compact_day(day)
+    if result is not None and result.coverage < CRITICAL_COVERAGE:
+        log.error(
+            "Couverture de %.0f %% pour %s (seuil %.0f %%) : la collecte est probablement cassée",
+            result.coverage * 100,
+            day,
+            CRITICAL_COVERAGE * 100,
+        )
+        return 1
     return 0
 
 
