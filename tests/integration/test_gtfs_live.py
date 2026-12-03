@@ -8,6 +8,7 @@ Un seul téléchargement pour tout le module : on reste très loin des seuils de
 import datetime as dt
 import json
 import os
+import warnings
 
 import pytest
 
@@ -58,13 +59,28 @@ def test_live_gtfs_has_the_tcl_network(manifest):
 
 def test_live_gtfs_explorable_with_duckdb(folder):
     con = explore.connect(folder / "extracted")
-    day = explore.reference_day(con, dt.date.today())
+    today = dt.date.today()
+    day = explore.reference_day(con, today)
     peak = explore.headways(con, day)
     metro = peak[peak["mode"] == "metro"]
     assert not metro.empty, "Aucun départ de métro entre 7 h et 9 h un jour ouvré"
 
-    # Le jour de référence doit voir circuler les quatre lignes de métro (cf. métro C fermé en 11/2026).
-    assert {"A", "B", "C", "D"} <= set(metro["ligne"]), f"Lignes de métro le {day} : {sorted(metro['ligne'])}"
+    # Le jour de référence doit être le meilleur possible : aucun mardi ou jeudi de l'horizon ne
+    # fait circuler plus de lignes de métro, tramway et funiculaire.
+    def running(d):
+        lines = explore.lines_on(con, d)
+        return set(lines.loc[lines["courses"] > 0, "ligne"])
+
+    candidates = [today + dt.timedelta(days=i) for i in range(28)]
+    best = max(len(running(d)) for d in candidates if d.weekday() in (1, 3))
+    assert len(running(day)) == best, f"Le {day} n'est pas le jour le plus complet de l'horizon"
+
+    # Une ligne fermée sur tout l'horizon (métro C, à l'arrêt depuis le 02/11/2026) ne peut pas être
+    # rattrapée par le choix du jour : elle est signalée, sans faire échouer la CI.
+    missing = {"A", "B", "C", "D"} - set(metro["ligne"])
+    if missing:
+        lines = ", ".join(sorted(missing))
+        warnings.warn(f"Métro sans service le {day} (jour de référence) : {lines}", stacklevel=1)
 
     # Un métro lyonnais passe bien plus souvent qu'une fois par quart d'heure en pointe.
     assert metro["intervalle_moyen_min"].median() < 15

@@ -1,4 +1,3 @@
-
 # Exploration du GTFS TCL (10 novembre 2026)
 
 Première lecture du GTFS « Horaires théoriques du réseau Transports en Commun Lyonnais »
@@ -77,13 +76,17 @@ regroupés par leur station parente (`parent_station`).
 
 ## Anomalies et particularités
 
-1. **Métro C fermé jusqu'au 15/11/2026.** Le fichier ne contient aucune course de la ligne C
-   avant le lundi 16 novembre (332 courses ce jour-là), ce que confirme l'application TCL. La
-   donnée est juste, mais le premier « jour de référence » choisi par le script (le premier
-   mardi) tombait pendant la fermeture : une matrice de trajets calculée ce jour-là aurait ignoré
-   une ligne de métro. Le jour de référence est désormais **le mardi ou jeudi des quatre semaines
-   à venir où le plus de lignes de métro, tramway et funiculaire circulent**, et l'exploration
-   liste les lignes structurantes à l'arrêt le jour même.
+1. **Métro C à l'arrêt depuis le 02/11/2026.** Des anomalies ont été découvertes sur les roues de
+   toutes les rames ; la reprise complète n'est pas attendue avant mars 2027. Le GTFS du 10/11
+   annonçait une reprise le lundi 16 novembre (332 courses ce jour-là), qui n'a pas eu lieu : celui
+   du 03/12 ne contient plus aucune course de la ligne C sur les quatre semaines suivantes. La
+   donnée suit donc l'état réel du réseau, mais le premier « jour de référence » choisi par le
+   script (le premier mardi) pouvait tomber pendant une fermeture : une matrice de trajets calculée
+   ce jour-là aurait ignoré une ligne de métro. Le jour de référence est désormais **le mardi ou
+   jeudi des quatre semaines à venir où le plus de lignes de métro, tramway et funiculaire
+   circulent**, et l'exploration liste les lignes structurantes à l'arrêt le jour même. Une ligne
+   fermée sur tout l'horizon, comme le métro C en ce moment, reste absente : le comparateur
+   reflètera le réseau tel qu'il circule, avec ses bus de substitution.
 2. **Ligne nommée `106.`**, avec un point final, à côté de `106` et `106EX` : probable erreur de
    saisie côté producteur, gardée telle quelle dans les données brutes.
 3. **Lignes à tarification ou statut particuliers** présentes dans le fichier : Rhônexpress (RX),

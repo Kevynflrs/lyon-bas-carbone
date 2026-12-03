@@ -108,7 +108,8 @@ sortent de la métropole, ce qui révélerait un flux cassé (latitude et longit
 ville). Autres contrôles : unicité des stations, compteurs positifs, fraîcheur du flux (moins d'une heure).
 
 Côté GTFS TCL, l'exploration a montré que le fichier couvre tout le réseau SYTRAL (804 lignes,
-dont 593 lignes scolaires) et que le métro C était fermé jusqu'au 15/11/2026 : le jour de
+dont 593 lignes scolaires) et que le métro C est à l'arrêt depuis le 02/11/2026 : le jour de
+calcul est donc choisi pour que le plus de lignes structurantes possible circulent. Détails dansdont 593 lignes scolaires) et que le métro C était fermé jusqu'au 15/11/2026 : le jour de
 calcul est donc choisi pour que toutes les lignes structurantes circulent. Détails dans
 [docs/exploration-gtfs.md](docs/exploration-gtfs.md).
 

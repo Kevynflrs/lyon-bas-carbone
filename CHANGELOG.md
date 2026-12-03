@@ -3,7 +3,7 @@
 Les changements notables de ce projet sont consignés ici. Le format suit
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le projet utilise le [versionnement sémantique](https://semver.org/lang/fr/).
 
-### [0.3.1][0.3.1] - 2026-12-03
+## [0.3.1][0.3.1] - 2026-12-03
 
 ### Corrigé
 
@@ -12,6 +12,10 @@ Les changements notables de ce projet sont consignés ici. Le format suit
   JSON. Les réponses non JSON sont désormais retentées (après 10 s puis 30 s) ; si la source reste
   indisponible, la collecte est sautée avec un avertissement dans GitHub Actions, sans faire
   échouer le workflow ni envoyer de mail. Les erreurs 4xx et les flux mal formés échouent toujours.
+- **Test d'intégration du GTFS** : il exigeait les quatre lignes de métro le jour de référence, ce
+  qui est impossible depuis l'arrêt du métro C (02/11/2026, reprise pas avant mars 2027). Il vérifie
+  désormais que le jour retenu est le plus complet de l'horizon ; une ligne de métro absente est
+  signalée par un avertissement.
 
 ### Ajouté
 
