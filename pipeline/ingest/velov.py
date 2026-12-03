@@ -22,7 +22,7 @@ from typing import Any
 import pandas as pd
 
 from pipeline.config import VELOV_GBFS_URL, HubSettings, hub_settings
-from pipeline.http import fetch_json
+from pipeline.http import SourceUnavailable, fetch_json, report_unavailable
 from pipeline.ingest.gbfs import (
     discover_feeds,
     information_quality_warnings,
@@ -115,7 +115,11 @@ def main(argv: list[str] | None = None) -> int:
     hub = HubSettings(None, None) if args.local else hub_settings()
     if not hub.enabled:
         log.info("Hugging Face non configuré : écriture locale dans ./data")
-    collect(args.what, hub)
+    try:
+        collect(args.what, hub)
+    except SourceUnavailable as exc:
+        # Panne passagère du producteur : pas d'échec (ni de mail), le trou se voit dans la couverture.
+        report_unavailable(log, exc)
     return 0
 
 
