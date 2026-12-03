@@ -45,9 +45,9 @@ def test_compact_day_merges_and_deletes_small_files(tmp_path, monkeypatch):
     api = FakeApi(list(local_files))
     fake_hub(monkeypatch, api, local_files)
 
-    target = compact.compact_day(date(2026, 10, 28))
+    result = compact.compact_day(date(2026, 10, 28))
 
-    assert target == f"{FOLDER}/compacted.parquet"
+    assert result == compact.Compaction(f"{FOLDER}/compacted.parquet", 3 / 96)
     (operations,) = api.commits
     added = [op for op in operations if isinstance(op, huggingface_hub.CommitOperationAdd)]
     deleted = {op.path_in_repo for op in operations if isinstance(op, huggingface_hub.CommitOperationDelete)}
@@ -74,7 +74,7 @@ def test_compact_day_without_data_does_not_crash(monkeypatch):
 
     api = EmptyApi([])
     fake_hub(monkeypatch, api)
-    assert compact.compact_day(date(2026, 10, 28)) is None
+    assert compact.compact_day(date(2026, 10, 28)) == compact.Compaction(None, 0.0)
     assert api.commits == []
 
 
@@ -90,3 +90,30 @@ def test_daily_coverage_counts_distinct_snapshots():
     assert compact.daily_coverage(four_snapshots) == 4 / 96  # cas réel observé en novembre 2026
     full_day = pd.DataFrame({"collected_at": pd.date_range("2026-10-28", periods=100, freq="15min")})
     assert compact.daily_coverage(full_day) == 1.0  # plafonnée à 100 %
+
+
+def test_main_fails_only_when_coverage_is_critical(monkeypatch):
+    """Une alerte par jour au plus : la compaction échoue seulement si la collecte est cassée."""
+    results = {
+        "complete": compact.Compaction("x/compacted.parquet", 1.0),
+        "pannes_passageres": compact.Compaction("x/compacted.parquet", 90 / 96),  # cas réel, ~2-3 pannes
+        "cassee": compact.Compaction("x/compacted.parquet", 40 / 96),
+        "aucune_donnee": compact.Compaction(None, 0.0),
+        "deja_compacte": None,
+    }
+    for name, expected in [
+        ("complete", 0),
+        ("pannes_passageres", 0),
+        ("cassee", 1),
+        ("aucune_donnee", 1),
+        ("deja_compacte", 0),
+    ]:
+        monkeypatch.setattr(compact, "compact_day", lambda day, r=results[name]: r)
+        assert compact.main(["--date", "2026-12-02"]) == expected, name
+
+
+def test_min_coverage_zero_for_a_day_in_progress(monkeypatch):
+    """Sur le staging, la compaction porte sur la journée en cours : quelques collectes seulement."""
+    monkeypatch.setattr(compact, "compact_day", lambda day: compact.Compaction("x/compacted.parquet", 2 / 96))
+    assert compact.main(["--date", "2026-12-03"]) == 1  # seuil par défaut (75 %) : échec
+    assert compact.main(["--date", "2026-12-03", "--min-coverage", "0"]) == 0

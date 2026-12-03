@@ -3,6 +3,27 @@
 Les changements notables de ce projet sont consignés ici. Le format suit
 [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et le projet utilise le [versionnement sémantique](https://semver.org/lang/fr/).
 
+## [0.3.1][0.3.1] - 2026-12-03
+
+### Corrigé
+
+- **Pannes passagères de data.grandlyon.com** : environ 6 % des collectes échouaient (17 sur 300
+  du 30/11 au 03/12/2026), soit par délai de connexion dépassé, soit par une réponse vide ou non
+  JSON. Les réponses non JSON sont désormais retentées (après 10 s puis 30 s) ; si la source reste
+  indisponible, la collecte est sautée avec un avertissement dans GitHub Actions, sans faire
+  échouer le workflow ni envoyer de mail. Les erreurs 4xx et les flux mal formés échouent toujours.
+- **Test d'intégration du GTFS** : il exigeait les quatre lignes de métro le jour de référence, ce
+  qui est impossible depuis l'arrêt du métro C (02/11/2026, reprise pas avant mars 2027). Il vérifie
+  désormais que le jour retenu est le plus complet de l'horizon ; une ligne de métro absente est
+  signalée par un avertissement.
+
+### Ajouté
+
+- **Alerte quotidienne unique** : la compaction de la nuit échoue si la couverture de la veille
+  passe sous 75 % ou s'il n'y a aucune donnée, signe d'une collecte vraiment cassée. Le seuil se
+  règle avec `--min-coverage` ; le pipeline de bout en bout du staging, qui compacte la journée en
+  cours après quelques collectes seulement, le met à 0.
+
 ## [0.3.0][0.3.0] - 2026-11-10
 
 ### Ajouté
@@ -77,6 +98,7 @@ Première version publique.
 - CI/CD : tests unitaires, tests d'intégration sur staging, smoke test et déploiement sur `main`.
 - Licence MIT, conventions de branches et de commits.
 
+[0.3.1]: https://github.com/Kevynflrs/lyon-bas-carbone/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/Kevynflrs/lyon-bas-carbone/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/Kevynflrs/lyon-bas-carbone/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/Kevynflrs/lyon-bas-carbone/compare/v0.1.1...v0.2.0

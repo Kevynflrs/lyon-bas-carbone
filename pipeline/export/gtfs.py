@@ -46,7 +46,7 @@ EMPTY_TABLES = {
     "calendar_dates": ("service_id", "date", "exception_type"),
 }
 WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
-# Lignes dont l'absence fausserait une comparaison de trajets (ex. métro C fermé jusqu'au 15/11/2026).
+# Lignes dont l'absence fausserait une comparaison de trajets (ex. métro C, à l'arrêt depuis le 02/11/2026).
 STRUCTURING_MODES = ("metro", "tramway", "funiculaire")
 
 
