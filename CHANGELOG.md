@@ -20,7 +20,9 @@ Les changements notables de ce projet sont consignés ici. Le format suit
 ### Ajouté
 
 - **Alerte quotidienne unique** : la compaction de la nuit échoue si la couverture de la veille
-  passe sous 75 % ou s'il n'y a aucune donnée, signe d'une collecte vraiment cassée.
+  passe sous 75 % ou s'il n'y a aucune donnée, signe d'une collecte vraiment cassée. Le seuil se
+  règle avec `--min-coverage` ; le pipeline de bout en bout du staging, qui compacte la journée en
+  cours après quelques collectes seulement, le met à 0.
 
 ## [0.3.0][0.3.0] - 2026-11-10
 

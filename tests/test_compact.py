@@ -110,3 +110,10 @@ def test_main_fails_only_when_coverage_is_critical(monkeypatch):
     ]:
         monkeypatch.setattr(compact, "compact_day", lambda day, r=results[name]: r)
         assert compact.main(["--date", "2026-12-02"]) == expected, name
+
+
+def test_min_coverage_zero_for_a_day_in_progress(monkeypatch):
+    """Sur le staging, la compaction porte sur la journée en cours : quelques collectes seulement."""
+    monkeypatch.setattr(compact, "compact_day", lambda day: compact.Compaction("x/compacted.parquet", 2 / 96))
+    assert compact.main(["--date", "2026-12-03"]) == 1  # seuil par défaut (75 %) : échec
+    assert compact.main(["--date", "2026-12-03", "--min-coverage", "0"]) == 0

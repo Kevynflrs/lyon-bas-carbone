@@ -17,6 +17,7 @@ quotidienne quand la collecte est vraiment cassée, les pannes passagères de la
 Usage :
     python -m pipeline.ingest.compact                 # compacte la veille (UTC)
     python -m pipeline.ingest.compact --date 2026-11-02
+    python -m pipeline.ingest.compact --date 2026-12-03 --min-coverage 0   # journée en cours (staging)
 """
 
 from __future__ import annotations
@@ -132,17 +133,24 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--date", type=date.fromisoformat, default=None, help="AAAA-MM-JJ (défaut : veille UTC)"
     )
+    parser.add_argument(
+        "--min-coverage",
+        type=float,
+        default=CRITICAL_COVERAGE,
+        help=f"couverture sous laquelle la commande échoue, de 0 à 1 (défaut : {CRITICAL_COVERAGE}) ; "
+        "0 pour une journée en cours, comme sur le staging",
+    )
     args = parser.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s : %(message)s")
     day = args.date or (pd.Timestamp.now(tz="UTC").date() - timedelta(days=1))
     result = compact_day(day)
-    if result is not None and result.coverage < CRITICAL_COVERAGE:
+    if result is not None and result.coverage < args.min_coverage:
         log.error(
             "Couverture de %.0f %% pour %s (seuil %.0f %%) : la collecte est probablement cassée",
             result.coverage * 100,
             day,
-            CRITICAL_COVERAGE * 100,
+            args.min_coverage * 100,
         )
         return 1
     return 0
